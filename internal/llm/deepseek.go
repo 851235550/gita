@@ -21,7 +21,7 @@ type DeepSeekProvider struct {
 	// apiKey 从环境变量读取的 API Key，不在代码中硬编码或持久化。
 	apiKey string
 
-	// model 模型名称（如 deepseek-chat），由配置文件指定。
+	// model 模型名称（如 deepseek-flash），由配置文件指定。
 	model string
 
 	// baseURL API 端点地址（如 https://api.deepseek.com/v1），由配置文件指定。
@@ -60,6 +60,17 @@ func NewDeepSeekProvider(cfg *config.ProviderConfig, apiKeyOverride string) (*De
 type chatRequest struct {
 	Model    string        `json:"model"`
 	Messages []chatMessage `json:"messages"`
+
+	// Thinking 是 DeepSeek 特有的思考模式开关。
+	// DeepSeek-V4 系列默认开启 thinking（effort=high），会在正式回答前先输出思维链，
+	// 而生成 commit message 不需要思维链，关闭后可显著降低延迟和输出 token 成本。
+	Thinking *thinkingConfig `json:"thinking,omitempty"`
+}
+
+// thinkingConfig 对应 DeepSeek 的 thinking 参数。
+type thinkingConfig struct {
+	// Type 取值为 "enabled" 或 "disabled"。
+	Type string `json:"type"`
 }
 
 // chatMessage 是单条对话消息。
@@ -85,6 +96,9 @@ func (p *DeepSeekProvider) Generate(ctx context.Context, prompt string) (string,
 		Messages: []chatMessage{
 			{Role: "user", Content: prompt},
 		},
+		// 关闭 thinking 模式：commit message 生成无需思维链，
+		// 避免 CoT 带来的额外延迟和输出 token 消耗。
+		Thinking: &thinkingConfig{Type: "disabled"},
 	}
 
 	bodyBytes, err := json.Marshal(reqBody)

@@ -112,7 +112,7 @@ default_provider: deepseek
 
 providers:
   deepseek:
-    model: deepseek-chat
+    model: deepseek-flash
     base_url: https://api.deepseek.com/v1
     api_key_env: GITA_DEEPSEEK_API_KEY
   openai:

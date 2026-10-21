@@ -2,6 +2,7 @@ package llm
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -214,6 +215,46 @@ func TestNewDeepSeekProvider_APIKeyOverride_Priority(t *testing.T) {
 	// 应使用 override 的 Key 而非环境变量中的 Key。
 	if provider.apiKey != "override-key" {
 		t.Errorf("apiKey = %q, want %q（--api-key 应优先于环境变量）", provider.apiKey, "override-key")
+	}
+}
+
+// ============================================================================
+// 补充: 请求体应显式关闭 thinking 模式
+// ============================================================================
+func TestDeepSeekProvider_RequestDisablesThinking(t *testing.T) {
+	// Arrange: 捕获请求体，验证 thinking 参数为 disabled。
+	var received chatRequest
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&received); err != nil {
+			t.Errorf("解析请求体失败: %v", err)
+		}
+		w.Write([]byte(`{"choices":[{"message":{"content":"feat: test"}}]}`))
+	}))
+	defer server.Close()
+
+	provider := &DeepSeekProvider{
+		apiKey:  "test-key",
+		model:   "deepseek-flash",
+		baseURL: server.URL,
+		httpClient: &http.Client{
+			Timeout: 5 * time.Second,
+		},
+	}
+
+	// Act
+	if _, err := provider.Generate(context.Background(), "test prompt"); err != nil {
+		t.Fatalf("正常响应不应报错: %v", err)
+	}
+
+	// Assert: thinking 字段必须存在且为 disabled，避免 CoT 带来的延迟与成本。
+	if received.Thinking == nil {
+		t.Fatal("请求体应包含 thinking 字段")
+	}
+	if received.Thinking.Type != "disabled" {
+		t.Errorf("thinking.type = %q, want %q", received.Thinking.Type, "disabled")
+	}
+	if received.Model != "deepseek-flash" {
+		t.Errorf("model = %q, want %q", received.Model, "deepseek-flash")
 	}
 }
 

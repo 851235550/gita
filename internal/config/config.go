@@ -32,7 +32,7 @@ type Config struct {
 
 // ProviderConfig 描述单个 LLM Provider 的连接参数，详见需求文档 7.2 节。
 type ProviderConfig struct {
-	// Model 模型名称（如 deepseek-chat、gpt-4o）。
+	// Model 模型名称（如 deepseek-flash、gpt-4o）。
 	Model string `yaml:"model"`
 
 	// BaseURL API 端点地址（如 https://api.deepseek.com/v1）。
@@ -103,7 +103,8 @@ func configPath() (string, error) {
 func defaultProviders() map[string]ProviderConfig {
 	return map[string]ProviderConfig{
 		"deepseek": {
-			Model:     "deepseek-chat",
+			// deepseek-flash 对应 DeepSeek-V4.1-Flash（官方最新 Flash 模型）。
+			Model:     "deepseek-flash",
 			BaseURL:   "https://api.deepseek.com/v1",
 			APIKeyEnv: "GITA_DEEPSEEK_API_KEY",
 		},
