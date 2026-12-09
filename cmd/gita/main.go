@@ -35,29 +35,39 @@ func main() {
 
 // run 解析并执行子命令，是 main 的业务入口，便于测试时直接传入参数。
 func run(args []string) error {
+	// 无参数时直接执行 commit：MVP 阶段 commit 是唯一命令，
+	// 让 `gita` 一个词就能生成 Commit Message。
 	if len(args) == 0 {
-		printHelp()
-		return nil
+		return runCommitCommand(nil)
 	}
 
 	switch args[0] {
-	case "commit":
-		flags, err := parseCommitFlags(args[1:])
-		if err != nil {
-			// --help 或 -h 属于正常请求，打印帮助后正常退出，不视为错误。
-			if err == flag.ErrHelp {
-				printCommitHelp()
-				return nil
-			}
-			return fmt.Errorf("参数错误: %w", err)
-		}
-		return runCommit(flags)
+	case "commit", "c":
+		return runCommitCommand(args[1:])
 	case "help", "--help", "-h":
 		printHelp()
+		return nil
 	default:
+		// 直接跟 flag（如 `gita --hint "xxx"`）时视为 commit，省去子命令名。
+		if strings.HasPrefix(args[0], "-") {
+			return runCommitCommand(args)
+		}
 		return fmt.Errorf("未知命令: %s，运行 'gita --help' 查看可用命令", args[0])
 	}
-	return nil
+}
+
+// runCommitCommand 解析 commit 参数并执行主流程，供各命令别名复用。
+func runCommitCommand(args []string) error {
+	flags, err := parseCommitFlags(args)
+	if err != nil {
+		// --help 或 -h 属于正常请求，打印帮助后正常退出，不视为错误。
+		if err == flag.ErrHelp {
+			printCommitHelp()
+			return nil
+		}
+		return fmt.Errorf("参数错误: %w", err)
+	}
+	return runCommit(flags)
 }
 
 // runCommit 执行 gita commit 主流程：
@@ -233,9 +243,15 @@ func printHelp() {
 	fmt.Println(`Gita —— AI 驱动的 Git 提交助手
 
 用法:
-  gita commit [flags]    基于 staged diff 生成 Commit Message（MVP）
+  gita [flags]           基于 staged diff 生成 Commit Message（默认命令）
+  gita commit [flags]    同上，显式指定子命令
+  gita c [flags]         commit 的简写别名
   gita help              显示此帮助信息
 
-MVP 阶段仅支持 commit 子命令，更多功能将在后续版本推出。
+示例:
+  git add .
+  gita                   # 等同于 gita commit
+  gita --hint "hotfix"   # 省略子命令直接传参
+
 运行 'gita commit --help' 查看 commit 子命令的参数说明。`)
 }

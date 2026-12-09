@@ -53,12 +53,14 @@ func parseCommitFlags(args []string) (*commitFlags, error) {
 	return flags, nil
 }
 
-// printCommitHelp 输出 gita commit 子命令的帮助信息。
+// printCommitHelp 输出 commit 子命令的帮助信息。
 func printCommitHelp() {
 	fmt.Println(`gita commit —— 基于 staged diff 生成 Commit Message
 
 用法:
+  gita [flags]           # 默认命令，等价于 gita commit
   gita commit [flags]
+  gita c [flags]         # 简写别名
 
 Flags:
   --hint <text>        额外上下文说明（如传 "hotfix"），拼入 prompt
@@ -70,7 +72,8 @@ Flags:
 
 示例:
   git add .
-  gita commit --hint "为兼容旧版 API 保留了废弃字段"`)
+  gita
+  gita --hint "为兼容旧版 API 保留了废弃字段"`)
 }
 
 // nullWriter 是一个丢弃所有写入的 io.Writer，用于抑制 flag 包的默认错误输出。

@@ -142,11 +142,13 @@ source ~/.zshrc
 # 暂存变更
 git add .
 
-# 一键生成 Commit Message
+# 一键生成 Commit Message（三种写法等价）
+gita
+gita c
 gita commit
 
-# 带额外上下文
-gita commit --hint "为兼容旧版 API 保留了废弃字段"
+# 带额外上下文（子命令可省略，直接跟 flag）
+gita --hint "为兼容旧版 API 保留了废弃字段"
 
 # 指定语言和风格
 gita commit --lang en --style plain
